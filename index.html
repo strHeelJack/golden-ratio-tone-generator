@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Golden Ratio Tone Generator</title>
+  <style>
+    :root {
+      --phi: 1.618033988749895;
+      --bg: #0d0f14;
+      --surface: #161a22;
+      --surface-2: #1e2430;
+      --gold: #d4a853;
+      --gold-dim: #a67c2e;
+      --gold-glow: rgba(212, 168, 83, 0.25);
+      --text: #e8e4dc;
+      --text-dim: #8a8578;
+      --accent: #6b9fd4;
+      --border: #2a3040;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, var(--gold-glow), transparent),
+        radial-gradient(ellipse 60% 50% at 80% 90%, rgba(107, 159, 212, 0.08), transparent);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 3rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .phi-symbol {
+      font-size: 3rem;
+      color: var(--gold);
+      font-family: "Times New Roman", Georgia, serif;
+      line-height: 1;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 40px var(--gold-glow);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .subtitle {
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      margin-top: 0.35rem;
+    }
+
+    .phi-value {
+      font-family: "Consolas", "Courier New", monospace;
+      color: var(--gold-dim);
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-dim);
+      margin-bottom: 1rem;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .control-row:last-child { margin-bottom: 0; }
+
+    label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.9rem;
+    }
+
+    .value-display {
+      font-family: "Consolas", monospace;
+      color: var(--gold);
+      font-size: 0.85rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      appearance: none;
+      background: var(--surface-2);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold-glow);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus { border-color: var(--gold-dim); }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+    }
+
+    .mode-btn {
+      padding: 0.75rem 0.5rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-dim);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--gold-dim);
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      background: rgba(212, 168, 83, 0.12);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .mode-btn .mode-desc {
+      display: block;
+      font-size: 0.7rem;
+      margin-top: 0.2rem;
+      opacity: 0.7;
+    }
+
+    .play-row {
+      display: flex;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 0.9rem 1.2rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-play {
+      background: linear-gradient(135deg, var(--gold), var(--gold-dim));
+      color: #1a1408;
+    }
+
+    .btn-play:hover { filter: brightness(1.1); }
+    .btn-play.playing { background: linear-gradient(135deg, #c45c4a, #9a3d30); color: #fff; }
+
+    .btn-stop {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+      flex: 0 0 auto;
+      padding: 0.9rem 1.4rem;
+    }
+
+    .btn-stop:hover { border-color: var(--text-dim); color: var(--text); }
+
+    .freq-display {
+      margin-top: 1.25rem;
+      padding: 1rem;
+      background: var(--surface-2);
+      border-radius: 8px;
+      font-family: "Consolas", monospace;
+      font-size: 0.82rem;
+      line-height: 1.7;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+
+    .freq-line { color: var(--text-dim); }
+    .freq-line.active { color: var(--gold); }
+    .freq-line .hz { color: var(--accent); }
+
+    canvas {
+      width: 100%;
+      height: 80px;
+      display: block;
+      margin-top: 1rem;
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+
+    .info {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border-left: 2px solid var(--gold-dim);
+      line-height: 1.6;
+    }
+
+    .info strong { color: var(--gold-dim); }
+  </style>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+  <div class="container">
+    <header>
+      <div class="phi-symbol">φ</div>
+      <h1>Golden Ratio Tone Generator</h1>
+      <p class="subtitle">Frequencies scaled by the divine proportion</p>
+      <p class="phi-value">φ = 1.618033988749895</p>
+    </header>
+
+    <div class="card">
+      <div class="card-title">Base Frequency</div>
+      <div class="control-row">
+        <label>
+          <span>Root tone (Hz)</span>
+          <span class="value-display" id="baseFreqVal">220.00</span>
+        </label>
+        <input type="range" id="baseFreq" min="55" max="880" step="0.1" value="220">
+      </div>
+      <div class="control-row">
+        <label>
+          <span>Volume</span>
+          <span class="value-display" id="volumeVal">30%</span>
+        </label>
+        <input type="range" id="volume" min="0" max="100" step="1" value="30">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">φ Scaling Mode</div>
+      <div class="mode-grid" id="modeGrid">
+        <button class="mode-btn active" data-mode="single">
+          Single φⁿ
+          <span class="mode-desc">f × φⁿ</span>
+        </button>
+        <button class="mode-btn" data-mode="chord">
+          Golden Chord
+          <span class="mode-desc">f, f×φ, f/φ</span>
+        </button>
+        <button class="mode-btn" data-mode="harmonics">
+          φ Harmonics
+          <span class="mode-desc">f × φ⁰…φⁿ</span>
+        </button>
+        <button class="mode-btn" data-mode="fibonacci">
+          Fibonacci
+          <span class="mode-desc">f × Fₙ ratio</span>
+        </button>
+        <button class="mode-btn" data-mode="sweep">
+          φ Sweep
+          <span class="mode-desc">Glide through φ steps</span>
+        </button>
+        <button class="mode-btn" data-mode="dual">
+          φ & 1/φ
+          <span class="mode-desc">Simultaneous pair</span>
+        </button>
+      </div>
+      <div class="control-row" id="stepRow" style="margin-top: 1rem;">
+        <label>
+          <span>φ exponent (n)</span>
+          <span class="value-display" id="stepVal">0</span>
+        </label>
+        <input type="range" id="step" min="-8" max="8" step="1" value="0">
+      </div>
+      <div class="control-row" id="harmonicsRow" style="display: none;">
+        <label>
+          <span>Number of harmonics</span>
+          <span class="value-display" id="harmonicsVal">5</span>
+        </label>
+        <input type="range" id="harmonics" min="2" max="12" step="1" value="5">
+      </div>
+      <div class="control-row" id="fibRow" style="display: none;">
+        <label>
+          <span>Fibonacci index</span>
+          <span class="value-display" id="fibVal">8</span>
+        </label>
+        <input type="range" id="fibIndex" min="1" max="20" step="1" value="8">
+      </div>
+      <div class="control-row" id="sweepRow" style="display: none;">
+        <label>
+          <span>Sweep speed (steps/sec)</span>
+          <span class="value-display" id="sweepSpeedVal">1.0</span>
+        </label>
+        <input type="range" id="sweepSpeed" min="0.2" max="4" step="0.1" value="1">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Waveform</div>
+      <select id="waveform">
+        <option value="sine">Sine — pure tone</option>
+        <option value="triangle">Triangle — mellow</option>
+        <option value="square">Square — hollow</option>
+        <option value="sawtooth">Sawtooth — bright</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Playback</div>
+      <div class="play-row">
+        <button class="btn btn-play" id="playBtn">▶ Play</button>
+        <button class="btn btn-stop" id="stopBtn">■ Stop</button>
+      </div>
+      <canvas id="visualizer"></canvas>
+      <div class="freq-display" id="freqDisplay"></div>
+    </div>
+
+    <p class="info">
+      <strong>How it works:</strong> Every frequency is derived from a base tone multiplied by powers of φ (≈ 1.618).
+      In <em>Golden Chord</em> mode, three tones form the ratio 1 : φ : 1/φ.
+      <em>Fibonacci</em> mode uses the ratio of consecutive Fibonacci numbers, which converges to φ.
+      <em>φ Sweep</em> glides through φⁿ steps for an otherworldly arpeggiated effect.
+    </p>
+  </div>
+
+  <script>
+    const PHI = (1 + Math.sqrt(5)) / 2;
+
+    let audioCtx = null;
+    let oscillators = [];
+    let gainNode = null;
+    let analyser = null;
+    let animFrame = null;
+    let sweepInterval = null;
+    let sweepStep = 0;
+    let isPlaying = false;
+
+    let state = {
+      mode: 'single',
+      baseFreq: 220,
+      volume: 0.3,
+      step: 0,
+      harmonics: 5,
+      fibIndex: 8,
+      sweepSpeed: 1,
+      waveform: 'sine'
+    };
+
+    const fibCache = [0, 1];
+    function fibonacci(n) {
+      while (fibCache.length <= n) {
+        fibCache.push(fibCache[fibCache.length - 1] + fibCache[fibCache.length - 2]);
+      }
+      return fibCache[n];
+    }
+
+    function phiFreq(base, n) {
+      return base * Math.pow(PHI, n);
+    }
+
+    function fibRatio(index) {
+      const a = fibonacci(index);
+      const b = fibonacci(index + 1);
+      return b / a;
+    }
+
+    function getFrequencies() {
+      const { mode, baseFreq, step, harmonics, fibIndex } = state;
+      switch (mode) {
+        case 'single':
+          return [{ freq: phiFreq(baseFreq, step), label: `φ^${step}`, active: true }];
+        case 'chord':
+          return [
+            { freq: baseFreq, label: 'f (root)', active: true },
+            { freq: phiFreq(baseFreq, 1), label: 'f × φ', active: true },
+            { freq: phiFreq(baseFreq, -1), label: 'f ÷ φ', active: true }
+          ];
+        case 'harmonics':
+          return Array.from({ length: harmonics }, (_, i) => ({
+            freq: phiFreq(baseFreq, i),
+            label: `φ^${i}`,
+            active: true
+          }));
+        case 'fibonacci': {
+          const ratio = fibRatio(fibIndex);
+          return [
+            { freq: baseFreq, label: `F${fibIndex}/F${fibIndex + 1} → 1`, active: false },
+            { freq: baseFreq * ratio, label: `× ${ratio.toFixed(6)} (≈ φ)`, active: true }
+          ];
+        }
+        case 'sweep': {
+          const f = phiFreq(baseFreq, sweepStep);
+          return [{ freq: f, label: `φ^${sweepStep} (sweeping)`, active: true }];
+        }
+        case 'dual':
+          return [
+            { freq: phiFreq(baseFreq, step), label: `φ^${step}`, active: true },
+            { freq: phiFreq(baseFreq, -step), label: `φ^${-step}`, active: true }
+          ];
+        default:
+          return [];
+      }
+    }
+
+    function updateFreqDisplay() {
+      const freqs = getFrequencies();
+      const el = document.getElementById('freqDisplay');
+      el.innerHTML = freqs.map(f =>
+        `<div class="freq-line${f.active ? ' active' : ''}">${f.label}: <span class="hz">${f.freq.toFixed(2)} Hz</span></div>`
+      ).join('');
+    }
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        gainNode = audioCtx.createGain();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        gainNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function createOscillator(freq, wave) {
+      const osc = audioCtx.createOscillator();
+      osc.type = wave;
+      osc.frequency.value = freq;
+      const oscGain = audioCtx.createGain();
+      oscGain.gain.value = 1;
+      osc.connect(oscGain);
+      oscGain.connect(gainNode);
+      osc.start();
+      return { osc, oscGain };
+    }
+
+    function stopAll() {
+      oscillators.forEach(({ osc }) => {
+        try { osc.stop(); } catch (_) {}
+      });
+      oscillators = [];
+      if (sweepInterval) {
+        clearInterval(sweepInterval);
+        sweepInterval = null;
+      }
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+      isPlaying = false;
+      document.getElementById('playBtn').textContent = '▶ Play';
+      document.getElementById('playBtn').classList.remove('playing');
+    }
+
+    function normalizeGains(count) {
+      return 1 / Math.sqrt(count);
+    }
+
+    function play() {
+      stopAll();
+      initAudio();
+
+      const freqs = getFrequencies().filter(f => f.active);
+      const amp = normalizeGains(freqs.length) * state.volume;
+      gainNode.gain.value = amp;
+
+      freqs.forEach(({ freq }) => {
+        oscillators.push(createOscillator(freq, state.waveform));
+      });
+
+      if (state.mode === 'sweep') {
+        sweepStep = state.step;
+        const intervalMs = 1000 / state.sweepSpeed;
+        sweepInterval = setInterval(() => {
+          sweepStep++;
+          if (sweepStep > 8) sweepStep = -8;
+          const f = phiFreq(state.baseFreq, sweepStep);
+          oscillators.forEach(({ osc }) => {
+            osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+          });
+          updateFreqDisplay();
+        }, intervalMs);
+      }
+
+      isPlaying = true;
+      document.getElementById('playBtn').textContent = '● Playing';
+      document.getElementById('playBtn').classList.add('playing');
+      updateFreqDisplay();
+      drawVisualizer();
+    }
+
+    function drawVisualizer() {
+      const canvas = document.getElementById('visualizer');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.offsetWidth * dpr;
+      canvas.height = canvas.offsetHeight * dpr;
+      ctx.scale(dpr, dpr);
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
+
+      const buffer = new Uint8Array(analyser.frequencyBinCount);
+
+      function draw() {
+        if (!isPlaying) return;
+        animFrame = requestAnimationFrame(draw);
+        analyser.getByteTimeDomainData(buffer);
+
+        ctx.fillStyle = '#1e2430';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#d4a853';
+        ctx.beginPath();
+        const sliceWidth = w / buffer.length;
+        let x = 0;
+        for (let i = 0; i < buffer.length; i++) {
+          const v = buffer[i] / 128.0;
+          const y = (v * h) / 2;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+          x += sliceWidth;
+        }
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+      }
+      draw();
+    }
+
+    function updateModeUI() {
+      const { mode } = state;
+      document.getElementById('stepRow').style.display =
+        ['single', 'dual'].includes(mode) ? 'flex' : 'none';
+      document.getElementById('harmonicsRow').style.display =
+        mode === 'harmonics' ? 'flex' : 'none';
+      document.getElementById('fibRow').style.display =
+        mode === 'fibonacci' ? 'flex' : 'none';
+      document.getElementById('sweepRow').style.display =
+        mode === 'sweep' ? 'flex' : 'none';
+    }
+
+    document.getElementById('baseFreq').addEventListener('input', e => {
+      state.baseFreq = parseFloat(e.target.value);
+      document.getElementById('baseFreqVal').textContent = state.baseFreq.toFixed(2);
+      if (isPlaying) play();
+      else updateFreqDisplay();
+    });
+
+    document.getElementById('volume').addEventListener('input', e => {
+      state.volume = parseInt(e.target.value) / 100;
+      document.getElementById('volumeVal').textContent = e.target.value + '%';
+      if (gainNode) gainNode.gain.value = normalizeGains(
+        getFrequencies().filter(f => f.active).length
+      ) * state.volume;
+    });
+
+    document.getElementById('step').addEventListener('input', e => {
+      state.step = parseInt(e.target.value);
+      document.getElementById('stepVal').textContent = state.step;
+      if (isPlaying && state.mode !== 'sweep') play();
+      else updateFreqDisplay();
+    });
+
+    document.getElementById('harmonics').addEventListener('input', e => {
+      state.harmonics = parseInt(e.target.value);
+      document.getElementById('harmonicsVal').textContent = state.harmonics;
+      if (isPlaying) play();
+      else updateFreqDisplay();
+    });
+
+    document.getElementById('fibIndex').addEventListener('input', e => {
+      state.fibIndex = parseInt(e.target.value);
+      document.getElementById('fibVal').textContent = state.fibIndex;
+      if (isPlaying) play();
+      else updateFreqDisplay();
+    });
+
+    document.getElementById('sweepSpeed').addEventListener('input', e => {
+      state.sweepSpeed = parseFloat(e.target.value);
+      document.getElementById('sweepSpeedVal').textContent = state.sweepSpeed.toFixed(1);
+      if (isPlaying && state.mode === 'sweep') play();
+    });
+
+    document.getElementById('waveform').addEventListener('change', e => {
+      state.waveform = e.target.value;
+      if (isPlaying) play();
+    });
+
+    document.getElementById('modeGrid').addEventListener('click', e => {
+      const btn = e.target.closest('.mode-btn');
+      if (!btn) return;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      updateModeUI();
+      if (isPlaying) play();
+      else updateFreqDisplay();
+    });
+
+    document.getElementById('playBtn').addEventListener('click', () => {
+      if (isPlaying) stopAll();
+      else play();
+    });
+
+    document.getElementById('stopBtn').addEventListener('click', stopAll);
+
+    updateModeUI();
+    updateFreqDisplay();
+  </script>
+</body>
+</html>
